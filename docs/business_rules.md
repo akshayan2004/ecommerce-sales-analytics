@@ -93,7 +93,7 @@ ORDER BY order_id, review_answer_timestamp DESC
 |---|---|
 | **Coordinates** (D15) | Drop the 42 points outside Brazil's bounding box (lat -34 to 6, lng -74 to -34), then average lat and lng per zip prefix. Join on `customer_zip_code_prefix` or `seller_zip_code_prefix`. 157 customer prefixes have no coordinates and are left off maps. |
 
-## 8. RFM segmentation (to be finalized in step 5)
+## 8. RFM segmentation
 
 Per customer (`customer_unique_id`), over in-scope orders:
 
@@ -103,6 +103,23 @@ Per customer (`customer_unique_id`), over in-scope orders:
 | **Frequency** | Number of in-scope orders. |
 | **Monetary** | The customer's revenue (sum of item prices). |
 
-Proposed reference date: 2018-09-01, the day after the window ends. Scoring method and
-segment names are decided in the notebook. Note: with about 97% one-time buyers, Frequency
-barely varies, so scoring it in quintiles will not work.
+Reference date: 2018-09-01, the day after the window ends. Implemented in
+`notebooks/rfm_segmentation.ipynb`.
+
+| Score | Definition |
+|---|---|
+| **R score** 1-5 | Recency quintiles (`pd.qcut` on values), 5 = most recent. |
+| **M score** 1-5 | Monetary quintiles, 5 = biggest spender. |
+| **Repeat flag** | Frequency >= 2. Frequency is not quintiled: 97% of customers have 1 order. |
+
+Segments, first match wins:
+
+| Segment | Rule |
+|---|---|
+| Champions | repeat, R 4-5 |
+| Loyal, lapsing | repeat, R 1-3 |
+| Promising big spenders | one-time, R 4-5, M 4-5 |
+| New low spenders | one-time, R 4-5, M 1-3 |
+| At-risk big spenders | one-time, R 2-3, M 4-5 |
+| Hibernating | one-time, R 2-3, M 1-3 |
+| Lost | one-time, R 1 |
