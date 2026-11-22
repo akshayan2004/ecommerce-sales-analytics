@@ -34,4 +34,21 @@ Check with `python -m src.check_setup`.
 | `olist_geolocation_dataset.csv` | zip prefix to lat/lng (many rows per prefix) |
 | `product_category_name_translation.csv` | Portuguese to English category names |
 
-`data/processed/` holds small tidy CSV exports for the dashboard; those are committed.
+## Processed exports (`data/processed/`, committed)
+
+Tidy CSVs for the Power BI dashboard, built by `python -m src.export` (database must be
+loaded). Every file follows `docs/business_rules.md`, and the script stops if any total
+differs from the SQL files. Olist hashes are replaced with integer keys to keep files small.
+
+| File | One row per | Columns |
+|---|---|---|
+| `fact_orders.csv` | in-scope order (96,211) | `order_key`, `customer_key`, `purchase_date`, `customer_state`, `items`, `revenue`, `freight`, `delivery_days`, `days_vs_estimate` (+ = late), `is_late` (0/1), `review_score`, `reviewed_before_delivery` (0/1). Delivery columns are blank for the 8 orders with no delivery date, review columns for the 646 with no review. |
+| `fact_order_items.csv` | order and category (97,007) | `order_key`, `category`, `items`, `revenue` |
+| `dim_customers.csv` | customer (93,104) | `customer_key`, `cohort_month`, `frequency`, `monetary`, `recency_days`, `r_score`, `m_score`, `is_repeat` (0/1), `segment` |
+| `cohort_retention.csv` | cohort and month offset (207) | output of `sql/11_cohort_retention.sql` query 1 |
+| `category_pareto.csv` | category (74) | output of `sql/12_category_pareto.sql` |
+
+Relationships for Power BI: `fact_orders.customer_key` -> `dim_customers.customer_key`
+(many to one), `fact_order_items.order_key` -> `fact_orders.order_key` (many to one).
+
+These derived files fall under the same CC BY-NC-SA 4.0 license as the source data.
